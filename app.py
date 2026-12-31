@@ -229,9 +229,8 @@ with tabs[0]:
         st.success("No assets are flagged in this view: every asset is Normal (risk 25 or less).")
     for i, (col, r) in enumerate(zip(st.columns(3), flagged.itertuples())):
         with col.container(border=True, gap="xxsmall", key="top1" if i == 0 else None):  # the highest-ranked asset gets a subtle accent edge
-            top_l, top_r = st.columns([1, 2], vertical_alignment="center")
-            top_l.badge(STATUS[r.level], color={"High": "red", "Medium": "orange", "Low": "green"}[r.level])
-            top_r.caption(r.facility)
+            st.badge(STATUS[r.level], color={"High": "red", "Medium": "orange", "Low": "green"}[r.level])
+            st.caption(r.facility)
             st.markdown(f"**{r.asset_id} · {r.asset_type}**")
             st.metric("Risk score", f"{r.risk:.1f} / 100", None if pd.isna(r.change) else f"{r.change:+.1f} pts vs 7 d earlier", delta_color="inverse",
                       help="A 0 to 100 priority index for ranking inspections. It is not a probability of failure.")
@@ -240,7 +239,7 @@ with tabs[0]:
             left.markdown(f":gray[Main driver]  \n**{r.driver_label} {r.peak_z:+.1f}σ**")
             right.markdown(f":gray[Hours alerted (last 7 d)]  \n**{r.alert_share:.0%}**")
             b_go, b_mail = st.columns([3, 2])
-            b_go.button("Investigate", key=f"go_{r.asset_id}", on_click=go, args=(r.asset_id,), icon=":material/arrow_forward:", width="stretch")
+            b_go.button("Investigate", type="primary", key=f"go_{r.asset_id}", on_click=go, args=(r.asset_id,), icon=":material/arrow_forward:", width="stretch")
             b_mail.link_button("Email", share(r.asset_id)[1], icon=":material/mail:", width="stretch",
                                help="Opens your email app with a ready-made message about this asset and a link to it. Nothing is sent automatically; you choose the recipient.")
 

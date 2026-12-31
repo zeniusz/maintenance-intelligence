@@ -90,3 +90,7 @@ data/               generated CSVs (sensor_readings.csv is regenerated on first 
 **Limitations:** synthetic faults are cleaner than real ones; one model for the whole fleet; the alert quantile was chosen on the test period, so scores are slightly optimistic; score weights are heuristics, not learned.
 
 **Next:** an ask-the-data assistant (plain-language questions answered from read-only queries, shown with the query used), a real database and data feed, failure prediction once real failure records exist, and notifications with acknowledgement and escalation.
+
+## Design polish
+
+- Facility name sits under its severity; Investigate is the primary button.
