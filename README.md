@@ -93,4 +93,5 @@ data/               generated CSVs (sensor_readings.csv is regenerated on first 
 
 ## Design polish
 
+- Removed decorative arrows and icons, and helper lines that repeated what the screen already shows.
 - Facility name sits under its severity; Investigate is the primary button.

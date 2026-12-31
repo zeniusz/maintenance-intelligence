@@ -119,9 +119,9 @@ h = st.columns([2.4, 2.6, 0.9], vertical_alignment="center")
 h[0].title("Maintenance Intelligence")
 with h[1]:
     st.badge("Live data" if data_ok else "Historical simulation · synthetic data", color="green" if data_ok else "blue")
-    st.caption(f"Asset data as of **{LAST:%d %b %Y %H:%M}**")
 with h[2]:
     with st.popover("About · refresh", width="stretch"):
+        st.markdown(f"Asset data as of **{LAST:%d %b %Y %H:%M}**. Risk score is a 0 to 100 priority index, not a failure probability.")
         st.markdown(f"**Live weather:** {'available' if not live_df.empty else 'unavailable (sync failed), risk results are not affected'}. Context only.")
         if st.button("Refresh weather", width="stretch", help="Re-fetches live weather. Asset data is a fixed synthetic snapshot."):
             live.clear()
@@ -223,7 +223,6 @@ if ss.pop("asset_notice", False):
 tabs = st.tabs(["Overview", "Sensor monitoring", "Maintenance priorities", "Facility comparison", "Asset details"], key="tab", bind="query-params")
 
 with tabs[0]:
-    st.subheader("Inspect next")
     flagged = T[T.level != "Low"].head(3)  # only assets that actually need attention
     if flagged.empty:
         st.success("No assets are flagged in this view: every asset is Normal (risk 25 or less).")
@@ -232,15 +231,14 @@ with tabs[0]:
             st.badge(STATUS[r.level], color={"High": "red", "Medium": "orange", "Low": "green"}[r.level])
             st.caption(r.facility)
             st.markdown(f"**{r.asset_id} · {r.asset_type}**")
-            st.metric("Risk score", f"{r.risk:.1f} / 100", None if pd.isna(r.change) else f"{r.change:+.1f} pts vs 7 d earlier", delta_color="inverse",
-                      help="A 0 to 100 priority index for ranking inspections. It is not a probability of failure.")
+            st.metric("Risk score", f"{r.risk:.1f} / 100", None if pd.isna(r.change) else f"{r.change:+.1f} pts vs 7 d earlier", delta_color="inverse", delta_arrow="off")
             st.divider()
             left, right = st.columns(2)
             left.markdown(f":gray[Main driver]  \n**{r.driver_label} {r.peak_z:+.1f}σ**")
             right.markdown(f":gray[Hours alerted (last 7 d)]  \n**{r.alert_share:.0%}**")
             b_go, b_mail = st.columns([3, 2])
-            b_go.button("Investigate", type="primary", key=f"go_{r.asset_id}", on_click=go, args=(r.asset_id,), icon=":material/arrow_forward:", width="stretch")
-            b_mail.link_button("Email", share(r.asset_id)[1], icon=":material/mail:", width="stretch",
+            b_go.button("Investigate", type="primary", key=f"go_{r.asset_id}", on_click=go, args=(r.asset_id,), width="stretch")
+            b_mail.link_button("Email", share(r.asset_id)[1], width="stretch",
                                help="Opens your email app with a ready-made message about this asset and a link to it. Nothing is sent automatically; you choose the recipient.")
 
     for col, (lbl, val, sub, delta) in zip(st.columns(4), [
@@ -248,9 +246,8 @@ with tabs[0]:
             ("Critical assets", n_crit, f"{n_crit / len(T):.0%} of assets · risk > 40", None if n_crit_prev is None else ("No change vs 7 d earlier" if n_crit_prev == n_crit else f"{n_crit - n_crit_prev:+d} vs 7 d earlier")),
             ("Average risk", f"{T.risk.mean():.1f}", "Scale 0-100", None if avg_prev is None else f"{T.risk.mean() - avg_prev:+.1f} vs 7 d earlier"),
             ("Model alerts", f"{n_alerts:,}", f"Alert-hours, last {period} days", None)]):
-        with col.container(border=True, height=185):
-            st.metric(lbl, val, delta, delta_color="off" if delta and delta.startswith("No change") else "inverse", delta_arrow="off" if delta and delta.startswith("No change") else "auto")
-            st.caption(sub)
+        with col.container(border=True, height=135):
+            st.metric(lbl, val, delta, delta_color="off" if delta and delta.startswith("No change") else "inverse", delta_arrow="off")
     with st.container(border=True):
         st.subheader("Maintenance priorities")
         top = T.head(10).reset_index(drop=True)
@@ -260,7 +257,6 @@ with tabs[0]:
             "rank": st.column_config.NumberColumn("#", width="small"), "asset_id": st.column_config.TextColumn("Asset", width="small"), "asset_type": "Equipment", "facility": st.column_config.TextColumn("Facility", width="large"),
             "risk": st.column_config.NumberColumn("Risk score", format="%.1f"), "change": st.column_config.NumberColumn("7-day change (pts)", format="%+.1f"), "status": "Severity",
             "driver_label": "Main driver", "peak_z": st.column_config.NumberColumn("Peak deviation (σ)", format="%+.1f")})
-        st.caption("Ranked by risk score. Select a row to open that asset in Asset details.")
 
     if prev is None:
         st.caption("Seven-day comparison is unavailable for this date: there is not enough earlier data.")
@@ -295,7 +291,6 @@ with tabs[0]:
         show(px.imshow(hm, text_auto=".0f", color_continuous_scale=SCALE, zmin=15, zmax=45, aspect="auto",
                                   labels={"color": "Avg risk", "x": "", "y": ""})
                         .update_xaxes(side="top").update_layout(height=H, coloraxis_showscale=False, margin=dict(l=0, r=0, t=0, b=0)), width="stretch")
-        st.caption("Cell colour = average risk: teal 25 or below, amber above 25 to 40, red above 40.")
 
     with st.container(border=True):
         st.subheader("Live conditions at facilities")
@@ -337,7 +332,6 @@ with tabs[1]:
     st.caption(f"{(as_of - pd.Timedelta(days=period)):%d %b} to {as_of:%d %b %Y}. Red dots are hours when the model flagged the asset as a whole (all four sensors together), so they appear on every chart, even where that sensor looks normal.")
     if not no_data:
         show(sensor_fig(a, SENSORS if s == "All" else [s], as_of - pd.Timedelta(days=period), as_of, truth), alt=f"Sensor readings for {a} over the last {period} days with model alerts")
-    st.caption("Standby hours read low.")
     ss["ovl"] = [x for x in ss.get("ovl", []) if x in set(T.asset_id) and x != a]
     also = st.multiselect("Overlay other assets on one sensor (optional)", [x for x in T.asset_id if x != a], max_selections=4, format_func=fmt_asset, key="ovl",
                           placeholder="Select up to 4 assets, then choose a single sensor above", help="Type to search. Options are sorted by risk, highest first.")
@@ -362,7 +356,6 @@ with tabs[2]:
     with st.expander("Why assets received these scores", icon=":material/notes:"):
         st.markdown("\n".join(f"- **{r.asset_id}** ({r.status}): {r.explanation}" for r in top.itertuples()))
     st.download_button("Download ranking (CSV)", top[cols + ["criticality", "explanation"]].to_csv(index=False), f"maintenance_priorities_{as_of:%Y-%m-%d}.csv")
-    st.caption("Select a row to open that asset in Asset details.")
     with st.expander("How the risk score is calculated", icon=":material/calculate:"):
         st.markdown("Risk = 100 × (0.5 × sensor deviation + 0.3 × share of hours alerted + 0.2 × time since maintenance) × criticality multiplier (about 0.64 to 1.0). "
                     "It ranks assets for inspection; it is not a failure prediction.")
@@ -387,7 +380,6 @@ with tabs[3]:
         show(px.imshow(pv.rename(index=lambda s: s.split()[0], columns=lambda s: s.replace(" ", "<br>", 1)), text_auto=True, color_continuous_scale=SCALE, zmin=15, zmax=45,
                        labels={"color": "Avg risk", "x": "", "y": ""}, aspect="auto").update_traces(textfont_color="#f1f5f9")
              .update_xaxes(side="top", tickangle=0).update_layout(height=H, coloraxis_showscale=False, margin=dict(l=0, r=0, t=40, b=0)), alt="Average risk for each facility and equipment type")
-        st.caption("Cell colour = average risk of the assets in that cell: teal 25 or below, amber above 25 to 40, red above 40.")
     table(g.sort_values(["critical", "avg_risk"], ascending=False).round(2), alt="Facility summary: average risk, critical and warning assets, share of hours alerted", hide_index=True, column_config={
         "facility": "Facility", "avg_risk": st.column_config.NumberColumn("Average risk", format="%.1f"), "critical": "Critical", "warning": "Warning",
         "alert_share": st.column_config.NumberColumn("Share of hours alerted", format="percent"), "assets": "Assets"})
@@ -406,7 +398,7 @@ with tabs[4]:
     with st.container(border=True):
         st.markdown(f"**{row.asset_name}** · {row.facility}")
         c = st.columns(3)
-        c[0].metric("Risk score", f"{row.risk:.1f}", None if pd.isna(row.change) else f"{row.change:+.1f} vs 7 d earlier", delta_color="inverse")
+        c[0].metric("Risk score", f"{row.risk:.1f}", None if pd.isna(row.change) else f"{row.change:+.1f} vs 7 d earlier", delta_color="inverse", delta_arrow="off")
         c[0].markdown(TAG[row.level])
         c[1].metric("Criticality", f"{row.criticality}/5")
         c[2].metric("Installed", int(row.install_year))
@@ -427,7 +419,7 @@ with tabs[4]:
             st.caption(f"Latest = 6-hour mean ending {as_of:%d %b %Y %H:%M} (the end of the assessed period, not today). Normal range = within ±3σ of the asset's own baseline.")
     msg, mailto = share(a)
     c_share = st.columns([1, 3])
-    c_share[0].link_button("Compose email", mailto, icon=":material/mail:", width="stretch",
+    c_share[0].link_button("Compose email", mailto, width="stretch",
                            help="Opens your email app with a ready-made message. Nothing is sent automatically, and you choose the recipient.")
     with c_share[1].expander("Copy the message text instead"):
         st.code(msg, language=None)
@@ -449,8 +441,6 @@ with tabs[4]:
                     title="Deviation from own baseline: 7-day peak vs latest reading (dashed lines = ±3σ)")
              .add_vline(x=0, line_color="#94a3b8").add_vline(x=3, line_dash="dash", line_color="#475569").add_vline(x=-3, line_dash="dash", line_color="#475569")
              .update_layout(height=300, yaxis_title=None, legend=dict(orientation="h", y=-0.2, title=None)), alt="Peak versus latest deviation from baseline for each sensor")
-        st.caption("A high peak with a low latest value means the condition has eased since; both high means it is still ongoing.")
-    st.caption("Sensor trend: always the last 30 days (the chart window setting applies to Sensor monitoring).")
     show(sensor_fig(a, SENSORS, as_of - pd.Timedelta(days=30), as_of), width="stretch", key="detail_trend")
     st.subheader("Maintenance history")
     mh = D["maint"][D["maint"].asset_id == a].sort_values("date", ascending=False).drop(columns=["asset_id"])
