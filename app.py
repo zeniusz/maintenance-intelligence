@@ -17,7 +17,7 @@ pio.templates["mi"] = pio.templates["plotly_dark"]
 pio.templates["mi"].layout.update(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font_family="Inter", font_size=12,
                                   margin=dict(l=10, r=30, t=40, b=10), title_font_size=14, hovermode="x unified")
 pio.templates["mi"].layout.xaxis.update(showgrid=False)
-pio.templates["mi"].layout.yaxis.update(gridcolor="#2b3035", zeroline=False)
+pio.templates["mi"].layout.yaxis.update(gridcolor="#332d27", zeroline=False)
 px.defaults.template = "mi"
 px.defaults.color_continuous_scale = "Teal"
 
@@ -43,7 +43,7 @@ R, assets, fac = D["readings"], D["assets"], D["facilities"]
 COLORS = {"Low": "#5f9e86", "Medium": "#f59e0b", "High": "#ef4444"}  # teal / amber / red, always with a text label
 STATUS = {"Low": "Normal", "Medium": "Warning", "High": "Critical"}
 TAG = {"Low": ":green[Normal]", "Medium": ":orange[Warning]", "High": ":red[Critical]"}
-MUTED = {"Low": "#35566f", "Medium": "#8f6a22", "High": "#9b3b45"}  # deeper chart colours, same three bands; text on them stays light
+MUTED = {"Low": "#6b4423", "Medium": "#8f6a22", "High": "#9b3b45"}  # deeper chart colours, same three bands; text on them stays light
 LO, HI = (25 - 15) / 30, (40 - 15) / 30  # Warning / Critical thresholds on the 15-45 colour range
 SCALE = [(0, MUTED["Low"]), (LO, MUTED["Low"]), (LO, MUTED["Medium"]), (HI, MUTED["Medium"]), (HI, MUTED["High"]), (1, MUTED["High"])]  # hard bands, not a blended gradient
 LAST = R.timestamp.max()
@@ -62,7 +62,7 @@ def sensor_fig(a, sensors, start, end, truth=False):
     fig = make_subplots(rows=len(sensors), cols=1, shared_xaxes=True, subplot_titles=[LBL[s] for s in sensors], vertical_spacing=0.08)
     ep = D["episodes"][(D["episodes"].asset_id == a) & (D["episodes"].end >= start) & (D["episodes"].start <= end)]
     for i, s in enumerate(sensors, 1):
-        fig.add_scatter(x=d.timestamp, y=d[s], mode="lines", line=dict(width=1, color="#98a0a8"), name=s, showlegend=False, row=i, col=1)
+        fig.add_scatter(x=d.timestamp, y=d[s], mode="lines", line=dict(width=1, color="#a89e93"), name=s, showlegend=False, row=i, col=1)
         al = d[d.alert]
         fig.add_scatter(x=al.timestamp, y=al[s], mode="markers", marker=dict(color=COLORS["High"], size=4),
                         name="Model alert", showlegend=i == 1, row=i, col=1)
@@ -78,7 +78,7 @@ def tint(df, cols):
     """Colour severity cells (text label stays, so colour is never the only cue) and the 7-day change (red up, teal down)."""
     sty = df.style.map(lambda v: TINT.get(v, ""), subset=cols)
     if "change" in df.columns:
-        sty = sty.map(lambda v: "" if pd.isna(v) or v == 0 else ("color: #fca5a5" if v > 0 else "color: #9cc0dc"), subset=["change"])
+        sty = sty.map(lambda v: "" if pd.isna(v) or v == 0 else ("color: #fca5a5" if v > 0 else "color: #eda866"), subset=["change"])
     return sty
 
 
@@ -373,12 +373,12 @@ with tabs[3]:
         else:
             show(px.bar(nc, x="assets", y="facility", color="status", orientation="h", text_auto=True,
                         color_discrete_map={"Critical": MUTED["High"], "Warning": MUTED["Medium"]}, category_orders={"status": ["Critical", "Warning"]}, labels={"assets": "Assets", "facility": "", "status": ""})
-                 .update_traces(textfont_color="#f0f1f3").update_xaxes(dtick=1).update_layout(height=H, margin=dict(l=0, r=10, t=0, b=0), legend=dict(orientation="h", y=1.08)), alt="Number of critical and warning assets per facility")
+                 .update_traces(textfont_color="#f4efea").update_xaxes(dtick=1).update_layout(height=H, margin=dict(l=0, r=10, t=0, b=0), legend=dict(orientation="h", y=1.08)), alt="Number of critical and warning assets per facility")
     with b.container(border=True):
         st.subheader("Average risk by facility and equipment type")
         pv = T.pivot_table(index="facility", columns="asset_type", values="risk", aggfunc="mean").round(1)
         show(px.imshow(pv.rename(index=lambda s: s.split()[0], columns=lambda s: s.replace(" ", "<br>", 1)), text_auto=True, color_continuous_scale=SCALE, zmin=15, zmax=45,
-                       labels={"color": "Avg risk", "x": "", "y": ""}, aspect="auto").update_traces(textfont_color="#f0f1f3")
+                       labels={"color": "Avg risk", "x": "", "y": ""}, aspect="auto").update_traces(textfont_color="#f4efea")
              .update_xaxes(side="top", tickangle=0).update_layout(height=H, coloraxis_showscale=False, margin=dict(l=0, r=0, t=40, b=0)), alt="Average risk for each facility and equipment type")
     table(g.sort_values(["critical", "avg_risk"], ascending=False).round(2), alt="Facility summary: average risk, critical and warning assets, share of hours alerted", hide_index=True, column_config={
         "facility": "Facility", "avg_risk": st.column_config.NumberColumn("Average risk", format="%.1f"), "critical": "Critical", "warning": "Warning",
@@ -437,9 +437,9 @@ with tabs[4]:
         z = pd.DataFrame({"Sensor": [DRV[c[3:]] for c in P.RC] * 2, "Deviation (σ)": list(peak) + list(last),
                           "Reading": ["Peak, last 7 days"] * 4 + [f"Latest (6 h mean to {as_of:%d %b %H:%M})"] * 4})
         show(px.bar(z, x="Deviation (σ)", y="Sensor", color="Reading", orientation="h", barmode="group",
-                    color_discrete_map={"Peak, last 7 days": "#e7e9ec", f"Latest (6 h mean to {as_of:%d %b %H:%M})": "#6b737c"},
+                    color_discrete_map={"Peak, last 7 days": "#f4efea", f"Latest (6 h mean to {as_of:%d %b %H:%M})": "#7a7067"},
                     title="Deviation from own baseline: 7-day peak vs latest reading (dashed lines = ±3σ)")
-             .add_vline(x=0, line_color="#98a0a8").add_vline(x=3, line_dash="dash", line_color="#4b525a").add_vline(x=-3, line_dash="dash", line_color="#4b525a")
+             .add_vline(x=0, line_color="#a89e93").add_vline(x=3, line_dash="dash", line_color="#564d44").add_vline(x=-3, line_dash="dash", line_color="#564d44")
              .update_layout(height=300, yaxis_title=None, legend=dict(orientation="h", y=-0.2, title=None)), alt="Peak versus latest deviation from baseline for each sensor")
     show(sensor_fig(a, SENSORS, as_of - pd.Timedelta(days=30), as_of), width="stretch", key="detail_trend")
     st.subheader("Maintenance history")

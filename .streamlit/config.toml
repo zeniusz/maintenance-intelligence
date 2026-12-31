@@ -6,11 +6,11 @@ gatherUsageStats = false
 
 [theme]
 base = "dark"
-primaryColor = "#4a7cab"
-backgroundColor = "#121416"
-secondaryBackgroundColor = "#1a1d20"
-textColor = "#e7e9ec"
-borderColor = "#2b3035"
+primaryColor = "#c0651a"
+backgroundColor = "#141210"
+secondaryBackgroundColor = "#1e1b18"
+textColor = "#f4efea"
+borderColor = "#332d27"
 baseRadius = "5px"
 font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
 headingFontSizes = ["1.6rem", "1.3rem", "1.05rem"]
@@ -19,5 +19,5 @@ headingFontWeights = [600, 600, 600]
 redColor = "#ef4444"
 orangeColor = "#f59e0b"
 greenColor = "#5f9e86"
-dataframeBorderColor = "#2b3035"
-dataframeHeaderBackgroundColor = "#1a1d20"
+dataframeBorderColor = "#332d27"
+dataframeHeaderBackgroundColor = "#1e1b18"
