@@ -12,7 +12,7 @@ from mi.data_gen import SENSORS
 from mi.weather import get_current
 
 st.set_page_config("Maintenance Intelligence", ":material/monitoring:", layout="wide", initial_sidebar_state="collapsed")
-st.markdown("<style>.block-container { padding: 2.6rem 2rem 2rem; max-width: 1600px; } .st-key-top1 { border-left: 3px solid #ef4444; } @media (max-width: 768px) { .block-container { padding: 2.2rem .75rem 2rem; } }</style>", unsafe_allow_html=True)  # no native setting for page padding
+st.markdown("<style>.block-container { padding: 2.6rem 2rem 2rem; max-width: 1600px; } [class*='st-key-card_'], .st-key-top1 { background: #26211c; border-color: #40372e; } .st-key-top1 { border-left: 3px solid #ef4444; } @media (max-width: 768px) { .block-container { padding: 2.2rem .75rem 2rem; } }</style>", unsafe_allow_html=True)  # no native setting for page padding
 pio.templates["mi"] = pio.templates["plotly_dark"]
 pio.templates["mi"].layout.update(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font_family="Inter", font_size=12,
                                   margin=dict(l=10, r=30, t=40, b=10), title_font_size=14, hovermode="x unified")
@@ -40,10 +40,10 @@ except Exception as e:  # first-run pipeline failure: clear message instead of a
     st.caption(f"Technical detail: {type(e).__name__}: {e}")
     st.stop()
 R, assets, fac = D["readings"], D["assets"], D["facilities"]
-COLORS = {"Low": "#5f9e86", "Medium": "#f59e0b", "High": "#ef4444"}  # teal / amber / red, always with a text label
+COLORS = {"Low": "#5f9e86", "Medium": "#eab308", "High": "#ef4444"}  # green / yellow / red, always with a text label
 STATUS = {"Low": "Normal", "Medium": "Warning", "High": "Critical"}
 TAG = {"Low": ":green[Normal]", "Medium": ":orange[Warning]", "High": ":red[Critical]"}
-MUTED = {"Low": "#6b4423", "Medium": "#8f6a22", "High": "#9b3b45"}  # deeper chart colours, same three bands; text on them stays light
+MUTED = {"Low": "#6b4423", "Medium": "#7d6a14", "High": "#9b3b45"}  # deeper chart colours, same three bands; text on them stays light
 LO, HI = (25 - 15) / 30, (40 - 15) / 30  # Warning / Critical thresholds on the 15-45 colour range
 SCALE = [(0, MUTED["Low"]), (LO, MUTED["Low"]), (LO, MUTED["Medium"]), (HI, MUTED["Medium"]), (HI, MUTED["High"]), (1, MUTED["High"])]  # hard bands, not a blended gradient
 LAST = R.timestamp.max()
@@ -67,18 +67,18 @@ def sensor_fig(a, sensors, start, end, truth=False):
         fig.add_scatter(x=al.timestamp, y=al[s], mode="markers", marker=dict(color=COLORS["High"], size=4),
                         name="Model alert", showlegend=i == 1, row=i, col=1)
         for e in ep.itertuples() if truth else []:
-            fig.add_vrect(x0=e.start, x1=e.end, fillcolor="orange", opacity=0.2, line_width=0, row=i, col=1)
+            fig.add_vrect(x0=e.start, x1=e.end, fillcolor="#eab308", opacity=0.2, line_width=0, row=i, col=1)
     return fig.update_layout(height=max(300, 230 * len(sensors)), margin=dict(t=30, b=10), legend_orientation="h")
 
 
-TINT = {"Critical": "background-color: rgba(239,68,68,.22); color: #fecaca", "Warning": "background-color: rgba(245,158,11,.2); color: #fde68a"}
+TINT = {"Critical": "background-color: rgba(239,68,68,.22); color: #fecaca", "Warning": "background-color: rgba(234,179,8,.2); color: #fef08a"}
 
 
 def tint(df, cols):
     """Colour severity cells (text label stays, so colour is never the only cue) and the 7-day change (red up, teal down)."""
     sty = df.style.map(lambda v: TINT.get(v, ""), subset=cols)
     if "change" in df.columns:
-        sty = sty.map(lambda v: "" if pd.isna(v) or v == 0 else ("color: #fca5a5" if v > 0 else "color: #eda866"), subset=["change"])
+        sty = sty.map(lambda v: "" if pd.isna(v) or v == 0 else ("color: #fca5a5" if v > 0 else "color: #86c2a8"), subset=["change"])
     return sty
 
 
@@ -227,7 +227,7 @@ with tabs[0]:
     if flagged.empty:
         st.success("No assets are flagged in this view: every asset is Normal (risk 25 or less).")
     for i, (col, r) in enumerate(zip(st.columns(3), flagged.itertuples())):
-        with col.container(border=True, gap="xxsmall", key="top1" if i == 0 else None):  # the highest-ranked asset gets a subtle accent edge
+        with col.container(border=True, gap="xxsmall", key="top1" if i == 0 else f"card_top{i}"):  # the highest-ranked asset gets a subtle accent edge
             st.badge(STATUS[r.level], color={"High": "red", "Medium": "orange", "Low": "green"}[r.level])
             st.caption(r.facility)
             st.markdown(f"**{r.asset_id} · {r.asset_type}**")
@@ -246,9 +246,9 @@ with tabs[0]:
             ("Critical assets", n_crit, f"{n_crit / len(T):.0%} of assets · risk > 40", None if n_crit_prev is None else ("No change vs 7 d earlier" if n_crit_prev == n_crit else f"{n_crit - n_crit_prev:+d} vs 7 d earlier")),
             ("Average risk", f"{T.risk.mean():.1f}", "Scale 0-100", None if avg_prev is None else f"{T.risk.mean() - avg_prev:+.1f} vs 7 d earlier"),
             ("Model alerts", f"{n_alerts:,}", f"Alert-hours, last {period} days", None)]):
-        with col.container(border=True, height=135):
+        with col.container(border=True, height=135, key=f"card_kpi_{lbl}"):
             st.metric(lbl, val, delta, delta_color="off" if delta and delta.startswith("No change") else "inverse", delta_arrow="off")
-    with st.container(border=True):
+    with st.container(border=True, key="card_1"):
         st.subheader("Maintenance priorities")
         top = T.head(10).reset_index(drop=True)
         ss["prio_ids"] = list(top.asset_id)
@@ -262,7 +262,7 @@ with tabs[0]:
         st.caption("Seven-day comparison is unavailable for this date: there is not enough earlier data.")
 
     c1, c2, c3 = st.columns([1.3, 1, 1.1])
-    with c1.container(border=True):
+    with c1.container(border=True, key="card_2"):
         st.subheader("Facility risk map")
         g = T.groupby(["facility", "facility_id"]).agg(avg_risk=("risk", "mean"), critical=("level", lambda x: (x == "High").sum()),
                                                         assets=("asset_id", "count")).reset_index().merge(fac, on="facility_id")
@@ -275,7 +275,7 @@ with tabs[0]:
                                        size_max=26, map_style="carto-darkmatter",
                                        labels={"avg_risk": "Avg risk", "critical": "Critical assets", "assets": "Assets", "now": "Weather now"})
                         .update_layout(height=H, margin=dict(l=0, r=0, t=0, b=0)), width="stretch")
-    with c2.container(border=True):
+    with c2.container(border=True, key="card_3"):
         st.subheader("Assets needing attention")
         nc = T.assign(short=T.facility.str.split().str[0]).groupby(["short", "status"]).size().reset_index(name="assets")
         nc = nc[nc.status != "Normal"]
@@ -285,14 +285,14 @@ with tabs[0]:
             show(px.bar(nc, x="assets", y="short", color="status", orientation="h", color_discrete_map={"Critical": MUTED["High"], "Warning": MUTED["Medium"]},
                         category_orders={"status": ["Critical", "Warning"]}, labels={"assets": "Assets", "short": "", "status": ""})
                  .update_xaxes(dtick=1).update_layout(height=H, margin=dict(l=0, r=10, t=0, b=0), legend=dict(orientation="h", y=1.08)), alt="Number of critical and warning assets per facility")
-    with c3.container(border=True):
+    with c3.container(border=True, key="card_4"):
         st.subheader("Risk by facility × asset type")
         hm = T.pivot_table(index="facility", columns="asset_type", values="risk", aggfunc="mean").round(0).rename(index=lambda s: s.split()[0], columns=lambda s: s.split()[-1])
         show(px.imshow(hm, text_auto=".0f", color_continuous_scale=SCALE, zmin=15, zmax=45, aspect="auto",
                                   labels={"color": "Avg risk", "x": "", "y": ""})
                         .update_xaxes(side="top").update_layout(height=H, coloraxis_showscale=False, margin=dict(l=0, r=0, t=0, b=0)), width="stretch")
 
-    with st.container(border=True):
+    with st.container(border=True, key="card_5"):
         st.subheader("Live conditions at facilities")
         if live_df.empty:
             st.info("Live weather feed unavailable right now. Historical/synthetic weather is still used by the model.")
@@ -322,7 +322,7 @@ with tabs[1]:
     a = c[0].selectbox("Asset", list(T.asset_id), format_func=fmt_asset, key="m", on_change=sync_asset, args=("m",), help="Type to search. The list follows the Facilities and Asset types filters at the top.")
     main_sensor = T.set_index("asset_id").driver[a]  # open on the sensor driving this asset's risk, not four tall charts
     s = c[1].selectbox("Sensor", ["All"] + SENSORS, index=1 + SENSORS.index(main_sensor), format_func=lambda x: x if x == "All" else LBL[x])
-    truth = c[2].toggle("Show simulated fault periods", False, help="Orange bands mark the faults injected into the synthetic data. They are evaluation labels, not model output.")
+    truth = c[2].toggle("Show simulated fault periods", False, help="Yellow bands mark the faults injected into the synthetic data. They are evaluation labels, not model output.")
     win = R[(R.asset_id == a) & R.timestamp.between(as_of - pd.Timedelta(days=period), as_of)]
     no_data = win.empty or win[SENSORS].isna().all(axis=None)
     if no_data:
@@ -364,7 +364,7 @@ with tabs[3]:
     g = T.groupby("facility").agg(avg_risk=("risk", "mean"), critical=("level", lambda x: (x == "High").sum()),
                                   warning=("level", lambda x: (x == "Medium").sum()), alert_share=("alert_share", "mean"), assets=("asset_id", "count")).reset_index()
     a, b = st.columns(2)
-    with a.container(border=True):
+    with a.container(border=True, key="card_6"):
         st.subheader("Assets needing attention by facility")
         nc = T.groupby(["facility", "status"]).size().reset_index(name="assets")
         nc = nc[nc.status != "Normal"]
@@ -374,7 +374,7 @@ with tabs[3]:
             show(px.bar(nc, x="assets", y="facility", color="status", orientation="h", text_auto=True,
                         color_discrete_map={"Critical": MUTED["High"], "Warning": MUTED["Medium"]}, category_orders={"status": ["Critical", "Warning"]}, labels={"assets": "Assets", "facility": "", "status": ""})
                  .update_traces(textfont_color="#f4efea").update_xaxes(dtick=1).update_layout(height=H, margin=dict(l=0, r=10, t=0, b=0), legend=dict(orientation="h", y=1.08)), alt="Number of critical and warning assets per facility")
-    with b.container(border=True):
+    with b.container(border=True, key="card_7"):
         st.subheader("Average risk by facility and equipment type")
         pv = T.pivot_table(index="facility", columns="asset_type", values="risk", aggfunc="mean").round(1)
         show(px.imshow(pv.rename(index=lambda s: s.split()[0], columns=lambda s: s.replace(" ", "<br>", 1)), text_auto=True, color_continuous_scale=SCALE, zmin=15, zmax=45,
@@ -388,14 +388,14 @@ with tabs[3]:
     w = w[w.name.isin(fsel)].groupby(["name", pd.Grouper(key="timestamp", freq="D")])[["ambient_temp_c", "humidity_pct"]].mean().reset_index()
     a, b = st.columns(2)
     for col, y, title, unit in [(a, "ambient_temp_c", "Daily ambient temperature (°C)", "°C"), (b, "humidity_pct", "Daily relative humidity (%)", "%")]:
-        with col.container(border=True):
+        with col.container(border=True, key=f"card_{y}"):
             st.subheader(title)
             show(px.line(w, x="timestamp", y=y, color="name", labels={"timestamp": "", y: unit, "name": ""}).update_layout(height=H, margin=dict(l=0, r=10, t=10, b=0), legend=dict(orientation="h", y=-0.15)),
                  alt=f"{title}, historical, per facility")
 with tabs[4]:
     a = st.selectbox("Asset", list(T.asset_id), format_func=fmt_asset, key="d", on_change=sync_asset, args=("d",), help="Type to search. The list follows the Facilities and Asset types filters at the top.")
     row = T.set_index("asset_id").loc[a]
-    with st.container(border=True):
+    with st.container(border=True, key="card_8"):
         st.markdown(f"**{row.asset_name}** · {row.facility}")
         c = st.columns(3)
         c[0].metric("Risk score", f"{row.risk:.1f}", None if pd.isna(row.change) else f"{row.change:+.1f} vs 7 d earlier", delta_color="inverse", delta_arrow="off")
@@ -408,7 +408,7 @@ with tabs[4]:
         peak = w7[P.RC].apply(lambda s: s.loc[s.abs().idxmax()] if s.notna().any() else float("nan"))
         last = w7[P.RC].iloc[-1]
         lw, pw = last.abs().idxmax(), f"zr_{row.driver}"  # pw = the asset's main driver, the same sensor the cards and tables report
-        with st.container(border=True):  # the most important diagnostic result comes first
+        with st.container(border=True, key="card_9"):  # the most important diagnostic result comes first
             st.subheader("Condition trend")
             if abs(last[lw]) > 3:
                 st.markdown(f":red[**Still abnormal.**] The latest reading is outside the ±3σ normal range: {DRV[lw[3:]]} {last[lw]:+.1f}σ.")

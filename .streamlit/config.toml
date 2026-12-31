@@ -17,7 +17,7 @@ headingFontSizes = ["1.6rem", "1.3rem", "1.05rem"]
 headingFontWeights = [600, 600, 600]
 # severity palette: used by :red[], :orange[], :green[] and st.badge
 redColor = "#ef4444"
-orangeColor = "#f59e0b"
+orangeColor = "#eab308"
 greenColor = "#5f9e86"
 dataframeBorderColor = "#332d27"
 dataframeHeaderBackgroundColor = "#1e1b18"
