@@ -12,7 +12,7 @@ from mi.data_gen import SENSORS
 from mi.weather import get_current
 
 st.set_page_config("Maintenance Intelligence", ":material/monitoring:", layout="wide", initial_sidebar_state="collapsed")
-st.markdown("<style>.block-container { padding: 2.6rem 2rem 2rem; max-width: 1600px; } [class*='st-key-card_'], .st-key-top1 { background: #26211c; border-color: #40372e; } .st-key-top1 { border-left: 3px solid #ef4444; } @media (max-width: 768px) { .block-container { padding: 2.2rem .75rem 2rem; } }</style>", unsafe_allow_html=True)  # no native setting for page padding
+st.markdown("<style>.block-container { padding: 2rem 2rem 2rem; max-width: 1600px; } [class*='st-key-card_'], .st-key-top1 { background: #26211c; border-color: #40372e; } .block-container h1 { padding: 0; } @media (max-width: 768px) { .block-container { padding: 2.2rem .75rem 2rem; } }</style>", unsafe_allow_html=True)  # no native setting for page padding
 pio.templates["mi"] = pio.templates["plotly_dark"]
 pio.templates["mi"].layout.update(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font_family="Inter", font_size=12,
                                   margin=dict(l=10, r=30, t=40, b=10), title_font_size=14, hovermode="x unified")
@@ -43,7 +43,7 @@ R, assets, fac = D["readings"], D["assets"], D["facilities"]
 COLORS = {"Low": "#5f9e86", "Medium": "#eab308", "High": "#ef4444"}  # green / yellow / red, always with a text label
 STATUS = {"Low": "Normal", "Medium": "Warning", "High": "Critical"}
 TAG = {"Low": ":green[Normal]", "Medium": ":orange[Warning]", "High": ":red[Critical]"}
-MUTED = {"Low": "#6b4423", "Medium": "#7d6a14", "High": "#9b3b45"}  # deeper chart colours, same three bands; text on them stays light
+MUTED = {"Low": "#4a423a", "Medium": "#9a7b12", "High": "#b23a44"}  # deeper chart colours, same three bands; text on them stays light
 LO, HI = (25 - 15) / 30, (40 - 15) / 30  # Warning / Critical thresholds on the 15-45 colour range
 SCALE = [(0, MUTED["Low"]), (LO, MUTED["Low"]), (LO, MUTED["Medium"]), (HI, MUTED["Medium"]), (HI, MUTED["High"]), (1, MUTED["High"])]  # hard bands, not a blended gradient
 LAST = R.timestamp.max()
@@ -68,7 +68,7 @@ def sensor_fig(a, sensors, start, end, truth=False):
                         name="Model alert", showlegend=i == 1, row=i, col=1)
         for e in ep.itertuples() if truth else []:
             fig.add_vrect(x0=e.start, x1=e.end, fillcolor="#eab308", opacity=0.2, line_width=0, row=i, col=1)
-    return fig.update_layout(height=max(300, 230 * len(sensors)), margin=dict(t=30, b=10), legend_orientation="h")
+    return fig.update_xaxes(tickformat="%d %b").update_layout(height=max(300, 230 * len(sensors)), margin=dict(t=30, b=10, r=40), legend_orientation="h")
 
 
 TINT = {"Critical": "background-color: rgba(239,68,68,.22); color: #fecaca", "Warning": "background-color: rgba(234,179,8,.2); color: #fef08a"}
@@ -115,12 +115,11 @@ def reset():
 live_df, fetched = live(fac)
 now = pd.Timestamp.now("UTC")
 data_ok = now - LAST.tz_localize("UTC") < pd.Timedelta(hours=2)
-h = st.columns([2.4, 2.6, 0.9], vertical_alignment="center")
+h = st.columns([3, 1, 0.8], vertical_alignment="center")
 h[0].title("Maintenance Intelligence")
-with h[1]:
-    st.badge("Live data" if data_ok else "Historical simulation · synthetic data", color="green" if data_ok else "blue")
+h[1].caption("Live data" if data_ok else "Synthetic demo data")
 with h[2]:
-    with st.popover("About · refresh", width="stretch"):
+    with st.popover("About", width="stretch"):
         st.markdown(f"Asset data as of **{LAST:%d %b %Y %H:%M}**. Risk score is a 0 to 100 priority index, not a failure probability.")
         st.markdown(f"**Live weather:** {'available' if not live_df.empty else 'unavailable (sync failed), risk results are not affected'}. Context only.")
         if st.button("Refresh weather", width="stretch", help="Re-fetches live weather. Asset data is a fixed synthetic snapshot."):
@@ -150,12 +149,13 @@ if "seeded" not in ss:
         pass
 
 # ---- Sites are always visible (empty = all sites; the line under the controls says exactly what is in view)
-fsel = st.multiselect("Sites", list(fac.name), key="fsel", label_visibility="collapsed", placeholder="All sites", help="Select one or more sites to review them together.") or list(fac.name)
+f1, f2 = st.columns([3, 1], vertical_alignment="center")
+fsel = f1.multiselect("Sites", list(fac.name), key="fsel", label_visibility="collapsed", placeholder="All sites", help="Select one or more sites to review them together.") or list(fac.name)
 if ss.pop("stale_link", False):
     st.info("Some saved selections in this link are no longer available. The view has been updated.")
 n_active = bool(ss.get("tsel")) + (ss.get("period", "30") != "30") + (ss.get("asof", LAST.date()) != LAST.date())
-with st.expander(f"More filters · {n_active} active" if n_active else "More filters · none active", icon=":material/tune:"):
-    c = st.columns([2, 1.4, 1.4, 0.8], vertical_alignment="bottom")
+with f2.popover(f"Filters ({n_active})" if n_active else "Filters", icon=":material/tune:", width="stretch"):
+    c = [st.container() for _ in range(4)]
     tsel = c[0].multiselect("Asset types", sorted(assets.asset_type.unique()), key="tsel",
                             placeholder="All asset types (type to search)") or sorted(assets.asset_type.unique())
     period = int((c[1].segmented_control("Chart and alert window", ["7", "30", "90"], default="30", format_func=lambda d: f"{d} d", key="period", help="Sets the window for charts and the alert count. Risk itself is always scored on the last 7 days.") or "30"))
@@ -227,7 +227,7 @@ with tabs[0]:
     if flagged.empty:
         st.success("No assets are flagged in this view: every asset is Normal (risk 25 or less).")
     for i, (col, r) in enumerate(zip(st.columns(3), flagged.itertuples())):
-        with col.container(border=True, gap="xxsmall", key="top1" if i == 0 else f"card_top{i}"):  # the highest-ranked asset gets a subtle accent edge
+        with col.container(border=True, gap="xxsmall", key="top1" if i == 0 else f"card_top{i}"):
             st.badge(STATUS[r.level], color={"High": "red", "Medium": "orange", "Low": "green"}[r.level])
             st.caption(r.facility)
             st.markdown(f"**{r.asset_id} · {r.asset_type}**")
@@ -237,7 +237,7 @@ with tabs[0]:
             left.markdown(f":gray[Main driver]  \n**{r.driver_label} {r.peak_z:+.1f}σ**")
             right.markdown(f":gray[Hours alerted (last 7 d)]  \n**{r.alert_share:.0%}**")
             b_go, b_mail = st.columns([3, 2])
-            b_go.button("Investigate", type="primary", key=f"go_{r.asset_id}", on_click=go, args=(r.asset_id,), width="stretch")
+            b_go.button("Investigate", type="primary" if i == 0 else "secondary", key=f"go_{r.asset_id}", on_click=go, args=(r.asset_id,), width="stretch")
             b_mail.link_button("Email", share(r.asset_id)[1], width="stretch",
                                help="Opens your email app with a ready-made message about this asset and a link to it. Nothing is sent automatically; you choose the recipient.")
 
@@ -306,7 +306,6 @@ with tabs[0]:
                 x = row_w.iloc[0]
                 col.metric(f.name, f"{x.temperature_2m:.1f} °C")
                 col.caption(f"{x.relative_humidity_2m:.0f}% RH · wind {x.wind_speed_10m:.0f} km/h")
-            st.caption("Open-Meteo forecast API, current conditions. Context only; the model trains on the historical archive.")
 
     with st.expander("Model performance (separate from operational filters)"):
         m, ev = D["metrics"], D["events"]
