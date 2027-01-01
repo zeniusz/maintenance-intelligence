@@ -12,7 +12,7 @@ from mi.data_gen import SENSORS
 from mi.weather import get_current
 
 st.set_page_config("Maintenance Intelligence", ":material/monitoring:", layout="wide", initial_sidebar_state="collapsed")
-st.markdown("<style>.block-container { padding: 2rem 2rem 2rem; max-width: 1600px; } [class*='st-key-card_'], .st-key-top1 { background: #26211c; border-color: #40372e; } .block-container h1 { padding: 0; } @media (max-width: 768px) { .block-container { padding: 2.2rem .75rem 2rem; } }</style>", unsafe_allow_html=True)  # no native setting for page padding
+st.markdown("<style>.block-container { padding: 2rem 2rem 2rem; max-width: 1600px; } [class*='st-key-card_'], .st-key-top1 { background: #26211c; border-color: #40372e; } .block-container h1 { padding: 0; } @media (max-width: 768px) { .block-container { padding: 2.2rem .75rem 2rem; } .st-key-bar [data-testid='stHorizontalBlock'] { flex-flow: row wrap; gap: .6rem; } .st-key-bar [data-testid='stColumn'] { min-width: calc(50% - .4rem); width: calc(50% - .4rem); flex: 1 1 calc(50% - .4rem); } .st-key-bar [data-testid='stColumn']:first-child { flex-basis: 100%; } }</style>", unsafe_allow_html=True)  # no native setting for page padding
 pio.templates["mi"] = pio.templates["plotly_dark"]
 pio.templates["mi"].layout.update(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font_family="Inter", font_size=12,
                                   margin=dict(l=10, r=30, t=40, b=10), title_font_size=14, hovermode="x unified")
@@ -115,10 +115,11 @@ def reset():
 live_df, fetched = live(fac)
 now = pd.Timestamp.now("UTC")
 data_ok = now - LAST.tz_localize("UTC") < pd.Timedelta(hours=2)
-h = st.columns([3, 1, 0.8], vertical_alignment="center")
+h = st.columns([4, 1], vertical_alignment="center")
+f1, f2, f3 = st.container(key="bar").columns([3, 1, 1], vertical_alignment="center")
 h[0].title("Maintenance Intelligence")
 h[1].caption("Live data" if data_ok else "Synthetic demo data")
-with h[2]:
+with f3:
     with st.popover("About", width="stretch"):
         st.markdown(f"Asset data as of **{LAST:%d %b %Y %H:%M}**. Risk score is a 0 to 100 priority index, not a failure probability.")
         st.markdown(f"**Live weather:** {'available' if not live_df.empty else 'unavailable (sync failed), risk results are not affected'}. Context only.")
@@ -149,7 +150,6 @@ if "seeded" not in ss:
         pass
 
 # ---- Sites are always visible (empty = all sites; the line under the controls says exactly what is in view)
-f1, f2 = st.columns([3, 1], vertical_alignment="center")
 fsel = f1.multiselect("Sites", list(fac.name), key="fsel", label_visibility="collapsed", placeholder="All sites", help="Select one or more sites to review them together.") or list(fac.name)
 if ss.pop("stale_link", False):
     st.info("Some saved selections in this link are no longer available. The view has been updated.")
